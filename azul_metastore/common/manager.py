@@ -26,20 +26,22 @@ class Manager:
     def initialise(self, sd: search_data.SearchData, *, force: bool = False):
         """Make sure all indices and templates exist."""
         # create base indices first
+        # Shard and replica counts for the OpenSearch indexes created by metastore.
+        # Binary2 documents are stored in a shared index, so shard
+        # and replica counts for that index are configured here rather than in
+        # individual plugin configurations.
+        #
+        # To override these values, set:
+        #   metastore.status_index
+        #   metastore.plugin_index
+        #   metastore.binary_index
+        #
+        # Changes require reindexing or waiting for old indices to age out.
         self.binary2.w.initialise(sd, force=force)
         self.status.w.initialise(sd, force=force)
         self.plugin.w.initialise(sd, force=force)
         self.annotation.w.initialise(sd, force=force)
         self.cache.w.initialise(sd, force=force)
-
-        # set up required sub-indices for binary event sources
-        # FUTURE: This doesn't seem to be valid for the current binary2 layout, noting that source names
-        #         are not in the index names anymore.
-        # for key, data in self.s.sources.items():
-        #     # create aliases for source
-        #     if data.elastic:
-        #         # custom index settings are usually only used because features/info take up so much disk space
-        #         wrapper.set_index_properties(self.s.partition, "binary2." + key, data.elastic)
 
     def check_canary(self, sd: search_data.SearchData):
         """Write a canary file to opensearch, to check that indices are available.
