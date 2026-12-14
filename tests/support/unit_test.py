@@ -2,6 +2,7 @@ import json
 import os
 from unittest import mock
 
+from azul_bedrock.models_restapi.dispatcher import DispatcherStatusResponse
 from azul_bedrock import dispatcher
 from azul_security import security
 
@@ -78,6 +79,14 @@ class BaseUnitTestCase(basic_test.BasicTest):
         os.environ["security_minimum_required_access"] = json.dumps(["LOW"])
 
     def setUp(self) -> None:
+        # Default to healthy dispatcher status; individual tests can override it.
+        for method in ("get_status", "async_get_status"):
+            patch = mock.patch(
+                f"azul_bedrock.dispatcher.DispatcherAPI.{method}",
+                return_value=DispatcherStatusResponse(statuses=[]),
+            )
+            patch.start()
+            self.addCleanup(patch.stop)
         memcache.clear()
         self.alter_environment()
         self.ctx = Context(

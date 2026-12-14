@@ -1,6 +1,7 @@
 """Queries to assist with manual child submissions."""
 
 import logging
+from collections.abc import Callable
 from typing import Iterable
 
 from azul_bedrock import models_network as azm
@@ -122,6 +123,7 @@ def submit(
     ctx: context.Context,
     priv_ctx: context.Context,
     expedite: bool,
+    before_publish: Callable[[], None] | None = None,
 ):
     """User triggered insertion of an entity as child of another entity."""
     author.security = security
@@ -154,6 +156,8 @@ def submit(
 
     # send to dispatcher and get enhanced copy of events
     # as this is not a binary event, there is nothing to expedite
+    if before_publish is not None:
+        before_publish()
     resp = ctx.dispatcher.submit_events([event], model=azm.ModelType.Insert, params=params, include_ok=True)
     if len(resp.ok) == 0:
         raise ApiException(
@@ -167,6 +171,8 @@ def submit(
     # calculate required binary events and send through to dispatcher for processing
     binary_events = list(_stream_append_manual_insert(priv_ctx, full_event, submit_settings))
     logger.debug(f"creating manual insertion events: {len(binary_events)}")
+    if before_publish is not None:
+        before_publish()
     resp = ctx.dispatcher.submit_events(binary_events, model=azm.ModelType.Binary, params=params, include_ok=True)
 
     if expedite:

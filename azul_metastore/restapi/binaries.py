@@ -36,6 +36,7 @@ from azul_metastore.query.binary2 import (
     binary_summary,
 )
 from azul_metastore.restapi.quick import can_user_access_api_wrapper, qr
+from azul_metastore.restapi.status import ensure_writable
 
 router = APIRouter()
 
@@ -419,6 +420,7 @@ def create_tag_on_binary(
     ctx: context.Context = Depends(can_user_access_api_wrapper(ApiAccessEnum.BinaryModifyTags)),
 ):
     """Attach a tag to an entity."""
+    ensure_writable(ctx)
     security = ctx.validate_user_security(security)
     try:
         ctx.azsec.check_access(ctx.get_user_access().security.labels, security, raise_error=True)
@@ -462,6 +464,7 @@ def create_tag_on_binary_bulk(
     ctx: context.Context = Depends(can_user_access_api_wrapper(ApiAccessEnum.BinaryModifyTags)),
 ):
     """Attach a tag to multiple entities."""
+    ensure_writable(ctx)
     security = ctx.validate_user_security(security)
     try:
         ctx.azsec.check_access(ctx.get_user_access().security.labels, security, raise_error=True)
@@ -502,6 +505,7 @@ def delete_tag_on_binary(
     ctx: context.Context = Depends(can_user_access_api_wrapper(ApiAccessEnum.BinaryModifyTags)),
 ):
     """Delete a tag from an entity."""
+    ensure_writable(ctx)
     if tag:
         tag = unquote(tag)
     try:

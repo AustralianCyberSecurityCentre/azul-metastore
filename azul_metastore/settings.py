@@ -199,7 +199,7 @@ class Metastore(BaseSettings):
     # cache that prevents duplicate opensearch doc creation
     binary2_cache_count: int = 1_000_000  # number of ids to cache, approx 64 bytes per id
 
-    # Change the restapi into readonly mode where uploads are no longer allowed.
+    # Disable REST API mutations independently of the dispatcher plugin pause state.
     readonly_mode: bool = False
 
     def log_to_loki(
