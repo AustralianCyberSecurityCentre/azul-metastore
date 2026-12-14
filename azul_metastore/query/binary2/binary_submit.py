@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import os
+from collections.abc import Callable
 from typing import AsyncIterable
 
 import pendulum
@@ -120,6 +121,7 @@ def _submit_binary_event(
     ctx: context.Context,
     priv_ctx: context.Context,
     expedite: bool,
+    before_publish: Callable[[], None] | None = None,
 ):
     """Submit an event to the dispatcher."""
     # check that source is valid
@@ -180,6 +182,9 @@ def _submit_binary_event(
         ev_expedited.flags = ev_expedited.flags
         submission.append(ev_expedited)
 
+    # Recheck the pause state immediately before publishing user events.
+    if before_publish is not None:
+        before_publish()
     # send to dispatcher and get enhanced copy of events
     resp = ctx.dispatcher.submit_events(submission, model=azm.ModelType.Binary, include_ok=True)
 
@@ -231,6 +236,7 @@ async def high_level_submit_binary(
     user: str = "",
     augstreams: list[tuple[DataLabel, UploadFile]] | None = None,
     expedite: bool = False,
+    before_publish: Callable[[], None] | None = None,
 ) -> list[bedr_bdata.BinaryData]:
     """Submit a binary to Azul."""
     if references is None:
@@ -378,6 +384,7 @@ async def high_level_submit_binary(
                 ctx=ctx,
                 priv_ctx=priv_ctx,
                 expedite=expedite,
+                before_publish=before_publish,
             )
             new_model.track_source_references = return_model.track_source_references
         else:
@@ -395,6 +402,7 @@ async def high_level_submit_binary(
                 ctx=ctx,
                 priv_ctx=priv_ctx,
                 expedite=expedite,
+                before_publish=before_publish,
             )
         return_val.append(new_model)
 
@@ -411,6 +419,7 @@ async def submit_download_request(
     *,
     references: dict | None = None,
     submit_settings: dict | None = None,
+    before_publish: Callable[[], None] | None = None,
 ) -> bedr_binaries_down.DownloadResponse:
     """Submit a binary download request to dispatcher."""
     if references is None:
@@ -455,6 +464,8 @@ async def submit_download_request(
         action=azm.DownloadAction.Requested,
     )
 
+    if before_publish is not None:
+        before_publish()
     resp = ctx.dispatcher.submit_events(events=[download_event], model=azm.ModelType.Download, include_ok=True)
 
     if len(resp.ok) == 0:

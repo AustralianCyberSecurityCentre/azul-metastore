@@ -12,6 +12,7 @@ from starlette.status import HTTP_400_BAD_REQUEST, HTTP_403_FORBIDDEN
 from azul_metastore import context
 from azul_metastore.query import purge as qpurge
 from azul_metastore.restapi.quick import qr
+from azul_metastore.restapi.status import ensure_writable
 
 router = APIRouter()
 
@@ -41,6 +42,8 @@ def purge_submission(
     ctx: context.Context = Depends(get_admin_ctx),
 ):
     """Purge a set of submissions."""
+    if purge:
+        ensure_writable(ctx)
     try:
         pendulum.parse(timestamp)
     except ParserError:
@@ -79,6 +82,8 @@ def purge_link(
     ctx: context.Context = Depends(get_admin_ctx),
 ):
     """Purge a manually added relationship between binaries."""
+    if purge:
+        ensure_writable(ctx)
     purger = qpurge.Purger()
     try:
         ret = purger.purge_link(

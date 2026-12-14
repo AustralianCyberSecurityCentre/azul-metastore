@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -12,14 +12,14 @@ exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for 
 exclude-newer-span = "P1W"
 
 [options.exclude-newer-package]
-azul-plugin-retrohunt = false
-azul-security = false
-azul-nsrl-lookup-serve = false
-azul-runner = false
-malpz = false
-azul-metastore = false
 azul-bedrock = false
+azul-metastore = false
+azul-nsrl-lookup-serve = false
 azul-nsrl-lookup-server = false
+azul-plugin-retrohunt = false
+azul-runner = false
+azul-security = false
+malpz = false
 
 [[package]]
 name = "agent-detector"
@@ -63,7 +63,7 @@ wheels = [
 
 [[package]]
 name = "azul-bedrock"
-version = "13.0.69"
+version = "14.0.26"
 source = { registry = "https://devpi.acsc.internal/azul/stable/" }
 dependencies = [
     { name = "babel" },
@@ -81,7 +81,7 @@ dependencies = [
     { name = "yara-x" },
 ]
 wheels = [
-    { url = "https://devpi.acsc.internal/azul/stable/+f/bfa/a633efee16d65/azul_bedrock-13.0.69-py3-none-any.whl", hash = "sha256:bfaa633efee16d65f0cf2e1128b7c92813928a44190a6494ff65a98d5276fbc0" },
+    { url = "https://devpi.acsc.internal/azul/stable/+f/c3e/68d131dbe2338/azul_bedrock-14.0.26-py3-none-any.whl", hash = "sha256:c3e68d131dbe2338ea4f15b6f4801ae090a8065fd6dfba35e43412245242dfbb" },
 ]
 
 [package.optional-dependencies]

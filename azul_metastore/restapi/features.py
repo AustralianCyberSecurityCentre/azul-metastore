@@ -15,6 +15,7 @@ from azul_metastore.query import annotation
 from azul_metastore.query import plugin as plg
 from azul_metastore.query.binary2 import binary_feature, binary_feature_pivot
 from azul_metastore.restapi.quick import can_user_access_api_wrapper, qr
+from azul_metastore.restapi.status import ensure_writable
 
 router = APIRouter()
 
@@ -143,6 +144,7 @@ def create_feature_value_tag(
     ctx: context.Context = Depends(can_user_access_api_wrapper(ApiAccessEnum.FeatureModifyTags)),
 ):
     """Attach a tag to a specific feature value."""
+    ensure_writable(ctx)
     security = ctx.validate_user_security(security)
 
     tag_dict = dict(
@@ -172,6 +174,7 @@ def delete_feature_value_tag(
     ctx: context.Context = Depends(can_user_access_api_wrapper(ApiAccessEnum.FeatureModifyTags)),
 ):
     """Remove a tag from a specific feature value."""
+    ensure_writable(ctx)
     try:
         annotation.delete_feature_value_tag(qr.writer, feature, value, tag)
         qr.set_security_headers(ctx, resp)

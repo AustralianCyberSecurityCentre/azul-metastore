@@ -22,13 +22,13 @@ from fastapi import (
 )
 from fastapi import UploadFile as UF
 from pydantic import AfterValidator, BaseModel, WithJsonSchema, computed_field, model_validator
-from starlette.status import HTTP_422_UNPROCESSABLE_CONTENT, HTTP_423_LOCKED
+from starlette.status import HTTP_422_UNPROCESSABLE_CONTENT
 
 from azul_metastore import context
 from azul_metastore.common.utils import to_utc_no_future
 from azul_metastore.query.binary2 import binary_expedite, binary_submit
 from azul_metastore.restapi.quick import can_user_access_api_wrapper, qr
-from azul_metastore.settings import get as get_metastore_settings
+from azul_metastore.restapi.status import async_ensure_writable, ensure_writable
 
 # Workaround for issue with upload file through swagger - https://github.com/fastapi/fastapi/discussions/14975
 UploadFile = Annotated[UF, WithJsonSchema({"type": "string", "format": "binary"})]
@@ -248,8 +248,7 @@ async def submit_binary_to_source(
         TAR (extract=true)
         ZIP (extract=true)
     """
-    if get_metastore_settings().readonly_mode:
-        raise ApiException(status_code=HTTP_423_LOCKED, internal=ExceptionCodeEnum.MetastoreReadOnlyMode)
+    await async_ensure_writable(ctx)
 
     # Validate user supplied label
     security = ctx.validate_user_security(commonMeta.security)
@@ -285,6 +284,7 @@ async def submit_binary_to_source(
             priv_ctx=qr.writer,
             augstreams=augstreams,
             expedite=refresh,
+            before_publish=lambda: ensure_writable(ctx),
         )
         _log_high_level_submission(
             request, ctx, result, references=references.references_as_dict, filename=commonMeta.filename
@@ -330,8 +330,7 @@ async def submit_binary_to_source_dataless(
 
     Can be used to add things like new alt streams or a new source for a binary.
     """
-    if get_metastore_settings().readonly_mode:
-        raise ApiException(status_code=HTTP_423_LOCKED, internal=ExceptionCodeEnum.MetastoreReadOnlyMode)
+    await async_ensure_writable(ctx)
 
     # Validate user supplied label
     security = ctx.validate_user_security(commonMeta.security)
@@ -364,6 +363,7 @@ async def submit_binary_to_source_dataless(
             priv_ctx=qr.writer,
             augstreams=augstreams,
             expedite=refresh,
+            before_publish=lambda: ensure_writable(ctx),
         )
         _log_high_level_submission(
             request, ctx, result, references=references.references_as_dict, filename=commonMeta.filename
@@ -402,8 +402,7 @@ async def submit_child_binary_to_source(
     ctx: context.Context = Depends(can_user_access_api_wrapper(ApiAccessEnum.BinaryChildUpload)),
 ):
     """Submit a child binary to a parent binary for analysis."""
-    if get_metastore_settings().readonly_mode:
-        raise ApiException(status_code=HTTP_423_LOCKED, internal=ExceptionCodeEnum.MetastoreReadOnlyMode)
+    await async_ensure_writable(ctx)
 
     # Validate user supplied label
     security = ctx.validate_user_security(commonMeta.security)
@@ -426,6 +425,7 @@ async def submit_child_binary_to_source(
             ctx=ctx,
             priv_ctx=qr.writer,
             expedite=refresh,
+            before_publish=lambda: ensure_writable(ctx),
         )
         _log_high_level_submission(
             request,
@@ -467,8 +467,7 @@ async def submit_child_binary_to_source_dataless(
 
     Typically used to create a relationship between two existing binaries where there was none before.
     """
-    if get_metastore_settings().readonly_mode:
-        raise ApiException(status_code=HTTP_423_LOCKED, internal=ExceptionCodeEnum.MetastoreReadOnlyMode)
+    await async_ensure_writable(ctx)
 
     # Validate user supplied label
     security = ctx.validate_user_security(commonMeta.security)
@@ -488,6 +487,7 @@ async def submit_child_binary_to_source_dataless(
             ctx=ctx,
             priv_ctx=qr.writer,
             expedite=refresh,
+            before_publish=lambda: ensure_writable(ctx),
         )
         _log_high_level_submission(
             request,
@@ -517,13 +517,14 @@ async def expedite_processing(
     # This doesn't tell the user about the existence of a given file, so it is
     # safe to return the default security label for the system (even if the given
     # file is not that security label)
-    if get_metastore_settings().readonly_mode:
-        raise ApiException(status_code=HTTP_423_LOCKED, internal=ExceptionCodeEnum.MetastoreReadOnlyMode)
+    await async_ensure_writable(ctx)
 
     security = ctx.azsec.get_default_security()
     try:
         qr.set_security_headers(ctx, resp, security)
-        binary_expedite.expedite_processing(ctx, qr.writer, sha256, bypass_cache, plugin)
+        binary_expedite.expedite_processing(
+            ctx, qr.writer, sha256, bypass_cache, plugin, before_publish=lambda: ensure_writable(ctx)
+        )
         return True
     except (HTTPException, ApiException) as e:
         qr.set_security_headers(ctx, resp, security, ex=e)

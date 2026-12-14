@@ -24,7 +24,7 @@ from azul_metastore import context
 from azul_metastore.query import cache
 from azul_metastore.query.binary2 import binary_read
 from azul_metastore.restapi.quick import qr
-from azul_metastore.settings import get as get_metastore_settings
+from azul_metastore.restapi.status import get_effective_readonly
 
 logger = logging.getLogger(__name__)
 
@@ -135,6 +135,7 @@ def get_statistics(resp: Response, background_tasks: BackgroundTasks, ctx: conte
 
 
 @router.get("/v0/readonly")
-def is_server_readonly() -> bool:
-    """Read a summary of various global attributes about this instance of Azul."""
-    return get_metastore_settings().readonly_mode
+def is_server_readonly(resp: Response) -> bool:
+    """Return whether user mutations are disabled."""
+    resp.headers["Cache-Control"] = "no-store"
+    return get_effective_readonly()
