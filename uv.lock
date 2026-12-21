@@ -63,7 +63,7 @@ wheels = [
 
 [[package]]
 name = "azul-bedrock"
-version = "14.0.26"
+version = "14.0.36"
 source = { registry = "https://devpi.acsc.internal/azul/stable/" }
 dependencies = [
     { name = "babel" },
@@ -81,7 +81,7 @@ dependencies = [
     { name = "yara-x" },
 ]
 wheels = [
-    { url = "https://devpi.acsc.internal/azul/stable/+f/c3e/68d131dbe2338/azul_bedrock-14.0.26-py3-none-any.whl", hash = "sha256:c3e68d131dbe2338ea4f15b6f4801ae090a8065fd6dfba35e43412245242dfbb" },
+    { url = "https://devpi.acsc.internal/azul/stable/+f/49f/c90c39c1bf197/azul_bedrock-14.0.36-py3-none-any.whl", hash = "sha256:49fc90c39c1bf1973943c2c0ce16abc997362e4000d4d8a8efe7e3dea786b358" },
 ]
 
 [package.optional-dependencies]
