@@ -60,6 +60,7 @@ plugins = "azul_metastore.restapi.plugins:router"
 purge = "azul_metastore.restapi.purge:router"
 sources = "azul_metastore.restapi.sources:router"
 statistics = "azul_metastore.restapi.statistics:router"
+status = "azul_metastore.restapi.status:router"
 
 [tool.uv]
 package = true

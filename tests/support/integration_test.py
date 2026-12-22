@@ -6,6 +6,7 @@ from unittest import mock
 
 import pendulum
 import urllib3
+from azul_bedrock.models_restapi.dispatcher import DispatcherStatusResponse
 from azul_bedrock import models_api as mapi
 from azul_bedrock import models_network as azm
 from azul_bedrock import settings as bed_settings
@@ -193,6 +194,14 @@ class DynamicTestCase(basic_test.BasicTest):
         cls.system.delete_indexes()
 
     def setUp(self):
+        # Default to healthy dispatcher status; individual tests can override it.
+        for method in ("get_status", "async_get_status"):
+            patch = mock.patch(
+                f"azul_bedrock.dispatcher.DispatcherAPI.{method}",
+                return_value=DispatcherStatusResponse(statuses=[]),
+            )
+            patch.start()
+            self.addCleanup(patch.stop)
         # FUTURE make similar to unit tests
         self.dp_submit_binary_mm = self.dp_submit_binary.start()
         self.addCleanup(self.dp_submit_binary.stop)

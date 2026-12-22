@@ -15,13 +15,13 @@ from fastapi import (
     Request,
     Response,
 )
-from starlette.status import HTTP_404_NOT_FOUND, HTTP_423_LOCKED
+from starlette.status import HTTP_404_NOT_FOUND
 
 from azul_metastore import context
 from azul_metastore.query import status
 from azul_metastore.query.binary2 import binary_submit
 from azul_metastore.restapi.quick import can_user_access_api_wrapper, qr
-from azul_metastore.settings import get as get_metastore_settings
+from azul_metastore.restapi.status import async_ensure_writable, ensure_writable
 
 router = APIRouter()
 
@@ -63,8 +63,7 @@ async def submit_binary_download_request(
     NOTE - this source will be at the classification of the system.
     Ensure you don't submit sha256's that are classified at a higher classification.
     """
-    if get_metastore_settings().readonly_mode:
-        raise ApiException(status_code=HTTP_423_LOCKED, internal=ExceptionCodeEnum.MetastoreReadOnlyMode)
+    await async_ensure_writable(ctx)
 
     # Validate user supplied label
     security = ctx.validate_user_security(security)
@@ -83,6 +82,7 @@ async def submit_binary_download_request(
             user=user,
             references=references,
             submit_settings=settings,
+            before_publish=lambda: ensure_writable(ctx),
         )
         return qr.fr(ctx, result, resp)
     except (HTTPException, ApiException) as e:

@@ -1,5 +1,6 @@
 """Rerun plugins on the target binary as high priority."""
 
+from collections.abc import Callable
 from typing import Generator, Iterable
 
 from azul_bedrock import models_network as azm
@@ -67,9 +68,19 @@ def _yield_expedite_events(
         yield events
 
 
-def expedite_processing(ctx: context.Context, priv_ctx: context.Context, sha256: str, bypass_cache: bool, plugin: str):
+def expedite_processing(
+    ctx: context.Context,
+    priv_ctx: context.Context,
+    sha256: str,
+    bypass_cache: bool,
+    plugin: str,
+    *,
+    before_publish: Callable[[], None] | None = None,
+):
     """Trigger an entity to be (re)processed at a higher priority than normal."""
     params = {"name": "metastore-insert", "version": "2021-03-19"}
     chunks = _yield_expedite_events(priv_ctx, sha256, bypass_cache, plugin)
     for events in chunks:
+        if before_publish is not None:
+            before_publish()
         ctx.dispatcher.submit_events(events, model=azm.ModelType.Binary, params=params)

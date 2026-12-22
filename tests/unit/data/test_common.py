@@ -33,6 +33,27 @@ class CommonTestCases(unit_test.DataMockingUnitTest):
         return v
 
     @mock.patch("azul_bedrock.dispatcher.DispatcherAPI.submit_events")
+    async def test_pause_before_event_publication(self, submit_events):
+        before_publish = mock.Mock(
+            side_effect=ApiException(status_code=423, internal=ExceptionCodeEnum.MetastoreReadOnlyMode)
+        )
+        with self.assertRaises(ApiException) as error:
+            await binary_submit.high_level_submit_binary(
+                binary=UploadFile(io.BytesIO(b"contents")),
+                source="source",
+                filename="file.name",
+                timestamp="2022-02-02T00:00:00Z",
+                security="low",
+                user="me",
+                ctx=self.ctx,
+                priv_ctx=self.priv_ctx,
+                before_publish=before_publish,
+            )
+        self.assertEqual(error.exception.status_code, 423)
+        before_publish.assert_called_once_with()
+        submit_events.assert_not_called()
+
+    @mock.patch("azul_bedrock.dispatcher.DispatcherAPI.submit_events")
     async def test_high_level_submit_binary(self, se: mock.MagicMock):
         se.side_effect = basic_test.resp_submit_events
         ret = await binary_submit.high_level_submit_binary(

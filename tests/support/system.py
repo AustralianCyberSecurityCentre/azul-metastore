@@ -63,6 +63,7 @@ def get_app():
         purge,
         sources,
         statistics,
+        status,
     )
 
     app = FastAPI(
@@ -83,6 +84,7 @@ def get_app():
     app.include_router(purge.router)
     app.include_router(sources.router)
     app.include_router(statistics.router)
+    app.include_router(status.router)
     client = TestClient(app)
 
     return client
