@@ -15,6 +15,7 @@ class TestSystemStatus(IsolatedAsyncioTestCase):
     """Check status transitions and reject mutations before performing writes."""
 
     def setUp(self):
+        status._get_cached_dispatcher_status.cache.clear()
         self.settings = mock.Mock(readonly_mode=False)
         self.ctx = mock.Mock()
         self.ctx.dispatcher.async_get_status = mock.AsyncMock()
@@ -36,6 +37,7 @@ class TestSystemStatus(IsolatedAsyncioTestCase):
         self.addCleanup(self.client.close)
 
     def set_status(self, response):
+        status._get_cached_dispatcher_status.cache.clear()
         self.ctx.dispatcher.get_status.return_value = response
         self.ctx.dispatcher.async_get_status.return_value = response
 
